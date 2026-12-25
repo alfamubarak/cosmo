@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { ThreeApp } from './core/three-app.js';
 import { initSmoothScroll } from './core/motion.js';
 import { initLoadingScreen } from './sections/loading/loading-screen.js';
-import { initNavigation } from './sections/navigation/navigation.js';
 import { initJourneyMap } from './sections/journey-map/journey-map.js';
 import { initUniverse } from './sections/universe/universe.js';
 import { initCosmic } from './sections/cosmic/cosmic.js';
@@ -48,10 +47,9 @@ if (app) {
 }
 
 // Initialised before the loader so it is listening for `cosmos:loaded`.
-const navigation = initNavigation();
 const journeyMap = initJourneyMap({ scroll });
 const universe = initUniverse({ getHero: () => hero });
-const cosmic = initCosmic();
+const cosmic = initCosmic({ app });
 const solar = app ? initSolar({ app }) : { destroy() {} };
 
 const loadingScreen = initLoadingScreen({
@@ -69,7 +67,6 @@ if (app) {
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     loadingScreen.destroy();
-    navigation.destroy();
     journeyMap.destroy();
     universe.destroy();
     cosmic.destroy();

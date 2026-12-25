@@ -2,17 +2,54 @@
    Journey Map — dock control, desktop left route indicator, chart overlay
    ========================================================================== */
 
-.site-nav__button {
-  font: inherit;
-  background: none;
-  border: 0;
+/* Floating Map control ---------------------------------------------------- */
+
+.map-fab {
+  position: fixed;
+  right: clamp(0.9rem, 2vw, 1.75rem);
+  bottom: clamp(0.9rem, 2.4vh, 1.5rem);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 1.05rem;
+  font-family: var(--font-text);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  background-color: rgba(3, 5, 11, 0.55);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out);
 }
 
-.site-nav__link--map {
-  margin-left: 2px;
-  padding-left: 0.85rem;
-  border-left: 1px solid var(--color-border);
-  border-radius: 0 999px 999px 0;
+.map-fab:hover {
+  border-color: rgba(117, 191, 255, 0.5);
+  background-color: rgba(3, 5, 11, 0.78);
+}
+
+.map-fab__icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
+.map-fab__icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 html.is-map-open,
@@ -25,9 +62,9 @@ html.is-map-open body {
 .journey-rail {
   position: fixed;
   top: 50%;
-  left: clamp(0.75rem, 1.8vw, 1.75rem);
+  left: 0.4rem;
   z-index: 25;
-  width: 64px;
+  width: 44px;
   height: 360px;
   opacity: 0;
   transform: translateY(-50%);
@@ -67,7 +104,6 @@ html.is-map-open body {
 
 .journey-rail__node {
   position: absolute;
-  left: 0;
   display: flex;
   align-items: center;
   gap: 0.55rem;
@@ -78,14 +114,23 @@ html.is-map-open body {
   border: 0;
   cursor: pointer;
   pointer-events: auto;
-  transform: translateY(-50%);
+  transform: translate(-4.5px, -50%);
+}
+
+.journey-rail__node.is-planned {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.journey-rail__node.is-planned:hover .journey-rail__label,
+.journey-rail__node.is-planned:focus-visible .journey-rail__label {
+  opacity: 0;
 }
 
 .journey-rail__dot {
   flex: none;
   width: 9px;
   height: 9px;
-  margin-left: 27.5px;
   background-color: var(--color-bg);
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 50%;
@@ -278,14 +323,23 @@ html.is-map-open body {
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.4rem 0.6rem 0.4rem 0;
+  gap: 0.55rem;
+  padding: 0.3rem 0.45rem 0.3rem 0;
   color: var(--color-text);
   text-align: left;
   background: none;
   border: 0;
   cursor: pointer;
   transform: translate(-6px, -50%);
+}
+
+.journey-map__node.is-planned {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.journey-map__node.is-planned .journey-map__node-dot {
+  border-style: dashed;
 }
 
 .journey-map__node-dot {
@@ -304,23 +358,23 @@ html.is-map-open body {
 .journey-map__node-text {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.2rem 0.5rem;
+  gap: 0.1rem;
+  padding: 0.15rem 0.4rem;
   margin-left: -0.2rem;
   background-color: rgba(8, 13, 24, 0.78);
-  border-radius: 0.45rem;
+  border-radius: 0.4rem;
 }
 
 .journey-map__node-index {
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.52rem;
   letter-spacing: 0.12em;
   color: var(--color-blue);
 }
 
 .journey-map__node-label {
   font-family: var(--font-display);
-  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  font-size: clamp(0.85rem, 1.1vw, 1rem);
   font-weight: 400;
   line-height: 1.1;
   color: var(--color-text);
@@ -328,33 +382,75 @@ html.is-map-open body {
 
 .journey-map__node-coord {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
-  letter-spacing: 0.1em;
+  font-size: 0.48rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
-.journey-map__node:hover .journey-map__node-dot,
-.journey-map__node:focus-visible .journey-map__node-dot,
+.journey-map__node:not(.is-planned):hover .journey-map__node-dot,
+.journey-map__node:not(.is-planned):focus-visible .journey-map__node-dot,
 .journey-map__node.is-active .journey-map__node-dot {
   background-color: var(--color-blue);
   border-color: var(--color-blue);
   box-shadow: 0 0 0 5px rgba(117, 191, 255, 0.18);
 }
 
-.journey-map__node:hover .journey-map__node-label,
+.journey-map__node:not(.is-planned):hover .journey-map__node-label,
 .journey-map__node.is-active .journey-map__node-label {
   color: #ffffff;
 }
 
-.journey-map__hint {
+.journey-map__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-top: 0.75rem;
+}
+
+.journey-map__hint {
   font-family: var(--font-mono);
   font-size: 0.55rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-text-muted);
   opacity: 0.8;
+}
+
+.journey-map__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.65rem 1rem;
+  font-family: var(--font-text);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  text-decoration: none;
+  background-color: rgba(117, 191, 255, 0.08);
+  border: 1px solid rgba(117, 191, 255, 0.45);
+  border-radius: 999px;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+
+.journey-map__cta:hover {
+  background-color: rgba(117, 191, 255, 0.16);
+  border-color: var(--color-blue);
+}
+
+/* Small screens ----------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .map-fab {
+    padding: 0.65rem 0.9rem;
+    font-size: 0.62rem;
+  }
 }
 
 /* Small screens ----------------------------------------------------------- */

@@ -72,9 +72,7 @@ export function initLoadingScreen({ tasks = [], onComplete } = {}) {
   const backdrop = overlay.querySelector('[data-loading-backdrop]');
   const starsCanvas = overlay.querySelector('[data-loading-stars]');
   // Everything that must stay out of the tab order until the loader is gone.
-  const lockTargets = document.querySelectorAll(
-    '[data-site], [data-site-nav]',
-  );
+  const lockTargets = document.querySelectorAll('[data-site]');
 
   if (!mark || !counterEl || !metaEl || !backdrop || !starsCanvas) {
     console.warn('[COSMOS] Loading screen markup is incomplete.');

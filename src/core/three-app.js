@@ -108,9 +108,11 @@ export class ThreeApp {
   };
 
   resize = () => {
-    const parent = this.canvas.parentElement ?? document.body;
-    const width = parent.clientWidth || window.innerWidth;
-    const height = parent.clientHeight || window.innerHeight;
+    // Measure the canvas's own CSS box (fixed, full viewport). Measuring the
+    // parent <body> returned the whole document height once sections were
+    // added, stretching the drawing buffer far beyond the visible viewport.
+    const width = this.canvas.clientWidth || window.innerWidth;
+    const height = this.canvas.clientHeight || window.innerHeight;
 
     this.renderer.setPixelRatio(
       Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO),

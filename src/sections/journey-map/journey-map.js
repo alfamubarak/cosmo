@@ -1,12 +1,6 @@
 import { prefersReducedMotion } from '../../core/motion.js';
 import { createLoadingStarfield } from '../loading/starfield.js';
-import {
-  ROUTE,
-  MAP_VIEW,
-  MAP_PATH,
-  RAIL_VIEW,
-  RAIL_PATH,
-} from '../../core/route.js';
+import { ROUTE, MAP_VIEW, RAIL_VIEW } from '../../core/route.js';
 import './journey-map.css';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -19,15 +13,30 @@ function svgEl(tag, attributes = {}) {
   return element;
 }
 
-function makePath(d, className) {
-  const path = svgEl('path', { d, class: className, fill: 'none' });
-  return path;
+/** Catmull-Rom spline through [x, y] points as a smooth cubic Bezier SVG path. */
+function curvePath(points) {
+  if (!points.length) return '';
+  if (points.length === 1) return `M ${points[0][0]} ${points[0][1]}`;
+
+  let d = `M ${points[0][0]} ${points[0][1]}`;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const p0 = points[Math.max(i - 1, 0)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(i + 2, points.length - 1)];
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0]} ${p2[1]}`;
+  }
+  return d;
 }
 
 /**
- * Stage 1 Journey Map: a dock control, a left-edge route indicator on desktop,
- * and a chart overlay with focusable destination nodes. Active node and
- * travelled path stay in sync with scroll position.
+ * Journey Map: dock control, left-edge route indicator on desktop, and a chart
+ * overlay. Nodes for built sections are live destinations; nodes whose
+ * sections do not exist yet render as locked "planned" markers.
  */
 export function initJourneyMap({ scroll } = {}) {
   const opener = document.querySelector('[data-journey-map-open]');
@@ -37,7 +46,6 @@ export function initJourneyMap({ scroll } = {}) {
 
   const backdrop = overlay.querySelector('[data-journey-map-backdrop]');
   const closeButton = overlay.querySelector('[data-journey-map-close]');
-  const panel = overlay.querySelector('.journey-map__panel');
   const chart = overlay.querySelector('[data-journey-map-chart]');
   const overlayNodesLayer = overlay.querySelector('[data-journey-map-nodes]');
   const railNodesLayer = rail.querySelector('[data-journey-rail-nodes]');
@@ -46,44 +54,75 @@ export function initJourneyMap({ scroll } = {}) {
   const reduced = prefersReducedMotion();
   const stars = starsCanvas ? createLoadingStarfield(starsCanvas) : null;
 
-  // ---- Build the overlay chart -------------------------------------------
+  const entries = ROUTE.map((entry) => ({
+    entry,
+    el: document.getElementById(entry.id),
+    planned: !document.getElementById(entry.id),
+  }));
+  const builtEntries = entries.filter((item) => !item.planned);
+
+  // ---- Overlay chart -------------------------------------------------------
   const mapSvg = svgEl('svg', {
     class: 'journey-map__svg',
     viewBox: `0 0 ${MAP_VIEW.width} ${MAP_VIEW.height}`,
     'aria-hidden': 'true',
     preserveAspectRatio: 'xMidYMid meet',
   });
-  const mapTrack = makePath(MAP_PATH, 'journey-map__track');
-  const mapProgress = makePath(MAP_PATH, 'journey-map__progress');
+  const mapTrack = svgEl('path', {
+    d: curvePath(entries.map(({ entry }) => [entry.mapX, entry.mapY])),
+    class: 'journey-map__track',
+    fill: 'none',
+  });
+  const mapProgress = svgEl('path', {
+    d: curvePath(
+      builtEntries.map(({ entry }) => [entry.mapX, entry.mapY]),
+    ),
+    class: 'journey-map__progress',
+    fill: 'none',
+  });
   mapSvg.append(mapTrack, mapProgress);
   chart.prepend(mapSvg);
 
-  // ---- Build the left rail (desktop) -------------------------------------
+  // ---- Left rail (desktop) -------------------------------------------------
   const railSvg = svgEl('svg', {
     class: 'journey-rail__svg',
     viewBox: `0 0 ${RAIL_VIEW.width} ${RAIL_VIEW.height}`,
     'aria-hidden': 'true',
     preserveAspectRatio: 'none',
   });
-  const railTrack = makePath(RAIL_PATH, 'journey-rail__track');
-  const railProgress = makePath(RAIL_PATH, 'journey-rail__progress');
+  const railTrack = svgEl('path', {
+    d: curvePath(entries.map(({ entry }) => [entry.railX, entry.railY])),
+    class: 'journey-rail__track',
+    fill: 'none',
+  });
+  const railProgress = svgEl('path', {
+    d: curvePath(
+      builtEntries.map(({ entry }) => [entry.railX, entry.railY]),
+    ),
+    class: 'journey-rail__progress',
+    fill: 'none',
+  });
   railSvg.append(railTrack, railProgress);
   rail.prepend(railSvg);
 
   const mapNodes = new Map();
   const railNodes = new Map();
 
-  for (const entry of ROUTE) {
-    // Overlay node
+  for (const item of entries) {
+    const { entry, planned } = item;
+
     const node = document.createElement('button');
     node.type = 'button';
-    node.className = 'journey-map__node';
+    node.className = `journey-map__node${planned ? ' is-planned' : ''}`;
     node.dataset.routeId = entry.id;
     node.style.left = `${(entry.mapX / MAP_VIEW.width) * 100}%`;
     node.style.top = `${(entry.mapY / MAP_VIEW.height) * 100}%`;
+    node.disabled = planned;
     node.setAttribute(
       'aria-label',
-      `${entry.index} ${entry.label} — ${entry.coord}`,
+      planned
+        ? `${entry.index} ${entry.label} — planned chapter`
+        : `${entry.index} ${entry.label} — ${entry.coord}`,
     );
     node.innerHTML = `
       <span class="journey-map__node-dot" aria-hidden="true"></span>
@@ -96,15 +135,18 @@ export function initJourneyMap({ scroll } = {}) {
     overlayNodesLayer.appendChild(node);
     mapNodes.set(entry.id, node);
 
-    // Rail node
     const railNode = document.createElement('button');
     railNode.type = 'button';
-    railNode.className = 'journey-rail__node';
+    railNode.className = `journey-rail__node${planned ? ' is-planned' : ''}`;
     railNode.dataset.routeId = entry.id;
     railNode.style.top = `${(entry.railY / RAIL_VIEW.height) * 100}%`;
+    railNode.style.left = `${(entry.railX / RAIL_VIEW.width) * 100}%`;
+    railNode.disabled = planned;
     railNode.setAttribute(
       'aria-label',
-      `Go to ${entry.index} ${entry.label}`,
+      planned
+        ? `${entry.index} ${entry.label} — planned chapter`
+        : `Go to ${entry.index} ${entry.label}`,
     );
     railNode.innerHTML = `
       <span class="journey-rail__dot" aria-hidden="true"></span>
@@ -114,13 +156,12 @@ export function initJourneyMap({ scroll } = {}) {
     railNodes.set(entry.id, railNode);
   }
 
-  // Path lengths (available once attached to the document).
   const mapLength = mapProgress.getTotalLength();
   const railLength = railProgress.getTotalLength();
   mapProgress.style.strokeDasharray = `${mapLength}`;
   railProgress.style.strokeDasharray = `${railLength}`;
 
-  // ---- Navigation ---------------------------------------------------------
+  // ---- Navigation -----------------------------------------------------------
   function goTo(entry) {
     const target = document.getElementById(entry.id);
     if (!target) return;
@@ -133,29 +174,28 @@ export function initJourneyMap({ scroll } = {}) {
     }
   }
 
-  // ---- Scroll sync --------------------------------------------------------
-  const targets = ROUTE.map((entry) => ({
-    entry,
-    el: document.getElementById(entry.id),
-  }));
-
-  let activeId = ROUTE[0].id;
+  // ---- Scroll sync ----------------------------------------------------------
+  let activeId = builtEntries[0]?.entry.id ?? ROUTE[0].id;
   let railVisible = false;
 
   function sync() {
     const viewport = window.innerHeight;
     const marker = window.scrollY + viewport * 0.5;
 
-    let active = ROUTE[0].id;
-    for (const target of targets) {
-      if (target.el && marker >= target.el.offsetTop) {
-        active = target.entry.id;
+    let active = activeId;
+    for (const item of builtEntries) {
+      if (item.el && marker >= item.el.offsetTop) {
+        active = item.entry.id;
       }
     }
+    if (builtEntries.length && active === activeId && window.scrollY === 0) {
+      active = builtEntries[0].entry.id;
+    }
+    activeId = active;
 
-    const firstTop = targets[0].el?.offsetTop ?? 0;
-    const lastEntry = targets[targets.length - 1];
-    const lastTop = lastEntry.el?.offsetTop ?? firstTop + viewport;
+    const firstTop = builtEntries[0]?.el?.offsetTop ?? 0;
+    const lastItem = builtEntries[builtEntries.length - 1];
+    const lastTop = lastItem?.el?.offsetTop ?? firstTop + viewport;
     const span = Math.max(1, lastTop - firstTop);
     const progress = Math.min(
       1,
@@ -165,9 +205,6 @@ export function initJourneyMap({ scroll } = {}) {
     mapProgress.style.strokeDashoffset = `${mapLength * (1 - progress)}`;
     railProgress.style.strokeDashoffset = `${railLength * (1 - progress)}`;
 
-    if (active !== activeId) {
-      activeId = active;
-    }
     for (const [id, node] of mapNodes) {
       const isActive = id === activeId;
       node.classList.toggle('is-active', isActive);
@@ -175,11 +212,11 @@ export function initJourneyMap({ scroll } = {}) {
       else node.removeAttribute('aria-current');
     }
     for (const [id, node] of railNodes) {
-      const isActive = id === activeId;
-      node.classList.toggle('is-active', isActive);
+      node.classList.toggle('is-active', id === activeId);
     }
 
-    const shouldShowRail = window.innerWidth > 900 && window.scrollY > viewport * 0.12;
+    const shouldShowRail =
+      window.innerWidth > 900 && window.scrollY > viewport * 0.12;
     if (shouldShowRail !== railVisible) {
       railVisible = shouldShowRail;
       rail.classList.toggle('is-visible', railVisible);
@@ -200,12 +237,14 @@ export function initJourneyMap({ scroll } = {}) {
   window.addEventListener('scroll', requestSync, { passive: true });
   window.addEventListener('resize', requestSync);
 
-  // ---- Overlay open / close ----------------------------------------------
+  // ---- Overlay open / close -------------------------------------------------
   let isOpen = false;
   let closeTimer = 0;
 
   function focusable() {
-    return [closeButton, ...mapNodes.values()].filter(Boolean);
+    return [closeButton, ...mapNodes.values()].filter(
+      (element) => element && !element.disabled,
+    );
   }
 
   function open() {
@@ -222,7 +261,8 @@ export function initJourneyMap({ scroll } = {}) {
 
     requestAnimationFrame(() => {
       overlay.classList.add('is-open');
-      const activeNode = mapNodes.get(activeId) ?? mapNodes.values().next().value;
+      const activeNode =
+        mapNodes.get(activeId) ?? mapNodes.values().next().value;
       activeNode?.focus({ preventScroll: true });
     });
   }
@@ -242,27 +282,25 @@ export function initJourneyMap({ scroll } = {}) {
     requestSync();
   }
 
-  function onOpenerClick() {
-    open();
+  const cleanups = [];
+  function listen(target, type, handler, options) {
+    if (!target) return;
+    target.addEventListener(type, handler, options);
+    cleanups.push(() => target.removeEventListener(type, handler, options));
   }
 
-  function onCloseClick() {
-    close();
-  }
-
-  function onBackdropClick(event) {
+  listen(opener, 'click', open);
+  listen(closeButton, 'click', () => close());
+  listen(backdrop, 'click', (event) => {
     if (event.target === backdrop || event.target === overlay) close();
-  }
-
-  function onOverlayKeydown(event) {
+  });
+  listen(overlay, 'keydown', (event) => {
     if (!isOpen) return;
-
     if (event.key === 'Escape') {
       event.preventDefault();
       close();
       return;
     }
-
     if (event.key !== 'Tab') return;
     const items = focusable();
     if (!items.length) return;
@@ -275,41 +313,30 @@ export function initJourneyMap({ scroll } = {}) {
       event.preventDefault();
       first.focus();
     }
-  }
-
-  function onNodeClick(entry) {
-    return (event) => {
-      event.preventDefault();
-      close({ restoreFocus: false });
-      goTo(entry);
-    };
-  }
-
-  function onRailNodeClick(entry) {
-    return (event) => {
-      event.preventDefault();
-      goTo(entry);
-    };
-  }
-
-  const cleanups = [];
-  function listen(target, type, handler, options) {
-    target.addEventListener(type, handler, options);
-    cleanups.push(() => target.removeEventListener(type, handler, options));
-  }
-
-  listen(opener, 'click', onOpenerClick);
-  listen(closeButton, 'click', onCloseClick);
-  listen(backdrop, 'click', onBackdropClick);
-  listen(overlay, 'keydown', onOverlayKeydown);
-  listen(document, 'keydown', (event) => {
-    if (event.key === 'Escape' && isOpen) close();
   });
 
-  for (const entry of ROUTE) {
-    listen(mapNodes.get(entry.id), 'click', onNodeClick(entry));
-    listen(railNodes.get(entry.id), 'click', onRailNodeClick(entry));
+  for (const item of builtEntries) {
+    listen(mapNodes.get(item.entry.id), 'click', (event) => {
+      event.preventDefault();
+      close({ restoreFocus: false });
+      goTo(item.entry);
+    });
+    listen(railNodes.get(item.entry.id), 'click', (event) => {
+      event.preventDefault();
+      goTo(item.entry);
+    });
   }
+
+  const cta = overlay.querySelector('[data-journey-map-cta]');
+  listen(cta, 'click', (event) => {
+    event.preventDefault();
+    close({ restoreFocus: false });
+    const target =
+      builtEntries.find((item) => item.entry.id === 'cosmos-journey') ??
+      builtEntries[1] ??
+      builtEntries[0];
+    if (target) goTo(target.entry);
+  });
 
   sync();
 

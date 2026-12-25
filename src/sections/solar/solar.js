@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { prefersReducedMotion } from '../../core/motion.js';
 import { createHeroStarfield } from '../hero/starfield.js';
 import { PLANETS } from './data.js';
+import { createAsteroidBelt } from './asteroid-belt.js';
 import './solar.css';
 
 const TEXTURE_FILES = {
@@ -21,7 +22,11 @@ const TEXTURE_FILES = {
 const url = (folder, file) =>
   new URL(`../../assets/textures/${folder}/${file}`, import.meta.url).href;
 
-const EARTH_URLS = {
+const EARTH_URLS_DESKTOP = {
+  map: url('earth', 'earth-day.jpg'),
+  clouds: url('earth', 'earth-clouds.jpg'),
+};
+const EARTH_URLS_MOBILE = {
   map: url('earth', 'earth-day-mobile.jpg'),
   clouds: url('earth', 'earth-clouds-mobile.jpg'),
 };
@@ -29,6 +34,39 @@ const EARTH_URLS = {
 const OVERVIEW_POSITION = new THREE.Vector3(0, 8.5, 18);
 const MOBILE_OVERVIEW_POSITION = new THREE.Vector3(0, 14, 30);
 const OVERVIEW_TARGET = new THREE.Vector3(0, 0, 0);
+
+const INNER_VIEW_DESKTOP = new THREE.Vector3(0, 7.5, 13.5);
+const INNER_VIEW_MOBILE = new THREE.Vector3(0, 15, 31);
+const OUTER_KEYS = new Set(['jupiter', 'saturn', 'uranus', 'neptune']);
+const LABEL_DEFAULTS = {
+  diameter: 'Diameter',
+  temperature: 'Temperature',
+  distance: 'Distance from Sun',
+  moons: 'Moons',
+  rotation: 'Rotation',
+  orbit: 'Orbit',
+};
+
+/** Selectable "Inner Solar System" entry — triggered by clicking the Sun. */
+const INNER_SYSTEM = {
+  name: 'Inner Solar System',
+  type: 'Inner solar system',
+  diameter: 'Mercury · Venus · Earth · Mars',
+  temperature: '210 – 737 K',
+  distance: '0.39 – 1.52 AU',
+  moons: '3',
+  rotation: '24 h – 243 d',
+  orbit: '88 – 687 days',
+  fact: 'Four rocky worlds orbit inside the asteroid belt. Mercury and Venus are scorched and nearly airless; Earth and Mars sit farther out, in the habitable zone.',
+  labels: {
+    diameter: 'Worlds',
+    temperature: 'Temperature range',
+    distance: 'Orbital span',
+    moons: 'Known moons',
+    rotation: 'Day length',
+    orbit: 'Year length',
+  },
+};
 
 const AXIAL_TILT = {
   mercury: 0.001,
@@ -145,10 +183,13 @@ export function initSolar({ app } = {}) {
   let active = false;
   let paused = reduced;
   let selected = null;
+  let selectedInner = false;
   let sectionVisible = false;
   // Chosen once per selection; recomputing it every frame made the camera
   // flip between the two sides of the planet and visibly shake.
   let focusSide = 1;
+  let lastTrigger = null;
+  const mapFab = document.querySelector('.map-fab');
 
   let scene = null;
   let camera = null;
@@ -158,6 +199,7 @@ export function initSolar({ app } = {}) {
   let bodies = [];
   let hitMeshes = [];
   let orbitLines = [];
+  let asteroidBelt = null;
   let textures = [];
   let sunTexture = null;
   let glowTexture = null;
@@ -186,27 +228,36 @@ export function initSolar({ app } = {}) {
 
   function populatePanel(body) {
     if (!panel) return;
+    const data = body.data ?? body;
+    const labels = body.labels ?? {};
     const fields = {
-      name: body.data.name,
-      type: body.data.type,
-      diameter: body.data.diameter,
-      temperature: body.data.temperature,
-      distance: body.data.distance,
-      moons: body.data.moons,
-      rotation: body.data.rotation,
-      orbit: body.data.orbit,
-      fact: body.data.fact,
+      name: data.name,
+      type: data.type,
+      diameter: data.diameter,
+      temperature: data.temperature,
+      distance: data.distance,
+      moons: data.moons,
+      rotation: data.rotation,
+      orbit: data.orbit,
+      fact: data.fact,
     };
     for (const [key, value] of Object.entries(fields)) {
       const node = panel.querySelector(`[data-field="${key}"]`);
-      if (node) node.textContent = value;
+      if (node) node.textContent = value ?? '';
+    }
+    for (const node of panel.querySelectorAll('[data-label]')) {
+      const key = node.dataset.label;
+      node.textContent = labels[key] ?? LABEL_DEFAULTS[key] ?? node.textContent;
     }
   }
 
   function updateRail() {
     for (const button of railButtons) {
       const key = button.dataset.solarSelect;
-      if (selected && key === selected.data.key) {
+      const isActive = selectedInner
+        ? key === 'inner'
+        : Boolean(selected) && key === selected.data.key;
+      if (isActive) {
         button.setAttribute('aria-current', 'true');
       } else {
         button.removeAttribute('aria-current');
@@ -216,11 +267,13 @@ export function initSolar({ app } = {}) {
 
   function applyFocusDimming() {
     for (const body of bodies) {
-      const isSelected = selected && body.data.key === selected.data.key;
+      const shouldDim = selectedInner
+        ? OUTER_KEYS.has(body.data.key)
+        : Boolean(selected) && body.data.key !== selected.data.key;
       for (const material of body.materials) {
         const base = material.userData.base;
         if (!base) continue;
-        if (selected && !isSelected) {
+        if (shouldDim) {
           material.transparent = true;
           material.opacity = base.opacity * 0.22;
         } else {
@@ -231,6 +284,7 @@ export function initSolar({ app } = {}) {
         material.needsUpdate = true;
       }
     }
+    asteroidBelt?.setDimmed(Boolean(selected));
   }
 
   function chooseFocusSide(body) {
@@ -272,28 +326,74 @@ export function initSolar({ app } = {}) {
 
   function select(key) {
     if (!ready) return;
-    const body = bodies.find((entry) => entry.data.key === key);
-    if (!body) return;
-    chooseFocusSide(body);
-    selected = body;
+    const isInner = key === 'inner';
+    const body = isInner ? null : bodies.find((entry) => entry.data.key === key);
+    if (!isInner && !body) return;
+
+    const wasOpen = Boolean(panel?.classList.contains('is-open'));
+    if (!wasOpen) {
+      const activeEl = document.activeElement;
+      lastTrigger =
+        activeEl instanceof HTMLElement && section.contains(activeEl)
+          ? activeEl
+          : section.querySelector('[data-solar-select]');
+    }
+
+    if (isInner) {
+      selectedInner = true;
+      selected = null;
+    } else {
+      selectedInner = false;
+      chooseFocusSide(body);
+      selected = body;
+    }
     section.classList.add('is-focused');
     hideHoverLabel();
-    populatePanel(body);
+    populatePanel(isInner ? INNER_SYSTEM : body);
     updateRail();
     applyFocusDimming();
     setPanelOpen(true);
+
+    // On phones the drawer is a modal bottom sheet: take the rest of the page
+    // out of the tab order. On desktop the section controls stay usable.
+    if (window.innerWidth <= 900) {
+      section.setAttribute('inert', '');
+      mapFab?.setAttribute('inert', '');
+    }
+
+    if (!wasOpen) {
+      requestAnimationFrame(() => {
+        panel
+          ?.querySelector('[data-solar-close]')
+          ?.focus({ preventScroll: true });
+      });
+    }
   }
 
-  function clearSelection() {
+  function clearSelection({ restoreFocus = true } = {}) {
+    if (!selected && !selectedInner && !panel?.classList.contains('is-open')) {
+      return;
+    }
     selected = null;
+    selectedInner = false;
     section.classList.remove('is-focused');
+    section.removeAttribute('inert');
+    mapFab?.removeAttribute('inert');
     updateRail();
     applyFocusDimming();
     setPanelOpen(false);
+    if (restoreFocus) {
+      lastTrigger?.focus?.({ preventScroll: true });
+    }
+    lastTrigger = null;
   }
 
   function step(direction) {
     if (!ready) return;
+    if (selectedInner) {
+      select(bodies[direction > 0 ? 0 : bodies.length - 1].data.key);
+      return;
+    }
     const index = selected
       ? bodies.findIndex((entry) => entry.data.key === selected.data.key)
       : -1;
@@ -329,13 +429,19 @@ export function initSolar({ app } = {}) {
   function deactivate() {
     if (!active) return;
     active = false;
-    homeCamera.aspect =
-      window.innerWidth / Math.max(window.innerHeight, 1);
-    homeCamera.updateProjectionMatrix();
-    app.setRenderTarget(homeScene, homeCamera);
+    // Only restore if the solar scene is still the active render target; the
+    // Cosmic Journey may already have claimed the renderer while scrolling up.
+    if (app.scene === scene) {
+      homeCamera.aspect =
+        window.innerWidth / Math.max(window.innerHeight, 1);
+      homeCamera.updateProjectionMatrix();
+      app.setRenderTarget(homeScene, homeCamera);
+    }
     section.classList.remove('is-hovering-planet');
     hideHoverLabel();
-    if (selected) clearSelection();
+    if (selected || panel?.classList.contains('is-open')) {
+      clearSelection({ restoreFocus: false });
+    }
   }
 
   function onPointerDown(event) {
@@ -392,7 +498,8 @@ export function initSolar({ app } = {}) {
       const body = bodies.find(
         (entry) => entry.data.key === hit.object.userData.key,
       );
-      if (body) showHoverLabel(body.data.name, event);
+      const label = body ? body.data.name : hit.object.userData.label;
+      if (label) showHoverLabel(label, event);
     } else {
       hideHoverLabel();
     }
@@ -410,6 +517,40 @@ export function initSolar({ app } = {}) {
     if (event.key === 'ArrowLeft') step(-1);
   }
 
+  function onPanelKeyDown(event) {
+    if (!panel?.classList.contains('is-open')) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      clearSelection();
+      return;
+    }
+
+    if (event.key !== 'Tab') return;
+    const focusables = Array.from(
+      panel.querySelectorAll('button, a[href]'),
+    ).filter((element) => !element.disabled);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+
+    if (
+      event.shiftKey &&
+      (document.activeElement === first ||
+        !panel.contains(document.activeElement))
+    ) {
+      event.preventDefault();
+      last.focus();
+    } else if (
+      !event.shiftKey &&
+      (document.activeElement === last ||
+        !panel.contains(document.activeElement))
+    ) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   function buildScene(loaded) {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(
@@ -418,11 +559,14 @@ export function initSolar({ app } = {}) {
       0.1,
       400,
     );
-    camera.position.copy(
+    // Start farther out so entering the section eases into the overview.
+    const overviewStart =
       window.innerWidth <= 900
         ? MOBILE_OVERVIEW_POSITION
-        : OVERVIEW_POSITION,
-    );
+        : OVERVIEW_POSITION;
+    camera.position
+      .copy(overviewStart)
+      .add(new THREE.Vector3(0, 2.5, 9));
     camera.lookAt(lookTarget);
 
     scene.add(new THREE.AmbientLight(0x3a4c78, 0.9));
@@ -464,6 +608,20 @@ export function initSolar({ app } = {}) {
     );
     glow.scale.setScalar(16);
     scene.add(glow);
+
+    // Clicking the Sun opens the Inner Solar System view.
+    const sunHit = new THREE.Mesh(
+      new THREE.SphereGeometry(2.45, 16, 16),
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      }),
+    );
+    sunHit.userData.key = 'inner';
+    sunHit.userData.label = 'Inner System';
+    scene.add(sunHit);
+    hitMeshes.push(sunHit);
 
     // Star field ----------------------------------------------------------
     starfield = createHeroStarfield({
@@ -600,9 +758,9 @@ export function initSolar({ app } = {}) {
         tilt.add(ring);
       }
 
-      // Enlarged invisible target for touch.
+      // Enlarged invisible target for touch (Mercury needs a usable minimum).
       const hit = new THREE.Mesh(
-        new THREE.SphereGeometry(data.radius * 1.8, 12, 12),
+        new THREE.SphereGeometry(Math.max(data.radius * 2.4, 0.45), 12, 12),
         new THREE.MeshBasicMaterial({
           transparent: true,
           opacity: 0,
@@ -655,6 +813,9 @@ export function initSolar({ app } = {}) {
       orbitLines.push(orbit);
     }
 
+    asteroidBelt = createAsteroidBelt({ isMobile });
+    scene.add(asteroidBelt.group);
+
     removeUpdate = app.add(({ delta }) => {
       if (!active || !ready) return;
 
@@ -662,8 +823,8 @@ export function initSolar({ app } = {}) {
 
       // While a planet is focused the system keeps a slow orbital drift —
       // enough to feel alive without swinging the data view around.
-      if (!paused) {
-        const speedScale = selected ? 0.15 : 1;
+      const speedScale = paused ? 0 : selected || selectedInner ? 0.15 : 1;
+      if (speedScale > 0) {
         for (const body of bodies) {
           body.angle += body.data.orbitSpeed * dt * speedScale;
           body.holder.position.set(
@@ -673,6 +834,7 @@ export function initSolar({ app } = {}) {
           );
         }
       }
+      asteroidBelt?.update(dt, speedScale);
 
       for (const body of bodies) {
         body.mesh.rotation.y += body.data.spinSpeed * dt;
@@ -707,6 +869,12 @@ export function initSolar({ app } = {}) {
         if (isPhone) {
           desiredTarget.y -= distance * 0.22;
         }
+      } else if (selectedInner) {
+        const mobile = window.innerWidth <= 900;
+        desiredPosition.copy(
+          mobile ? INNER_VIEW_MOBILE : INNER_VIEW_DESKTOP,
+        );
+        desiredTarget.set(0, mobile ? -3.0 : 0.3, 0);
       } else {
         const mobile = window.innerWidth <= 900;
         desiredPosition.copy(
@@ -742,17 +910,20 @@ export function initSolar({ app } = {}) {
           (texture) => [key, texture],
         ),
     );
+    const earthUrls =
+      window.innerWidth <= 900 ? EARTH_URLS_MOBILE : EARTH_URLS_DESKTOP;
     requests.push(
-      loadTexture(loader, EARTH_URLS.map, maxAnisotropy).then((texture) => [
+      loadTexture(loader, earthUrls.map, maxAnisotropy).then((texture) => [
         'earth',
         texture,
       ]),
     );
     requests.push(
-      loadTexture(loader, EARTH_URLS.clouds, maxAnisotropy).then((texture) => [
-        'earthClouds',
-        texture,
-      ]),
+      loadTexture(loader, earthUrls.clouds, maxAnisotropy).then((texture) => {
+        // Clouds are sampled as an alpha mask, so they must stay linear data.
+        if (texture) texture.colorSpace = THREE.NoColorSpace;
+        return ['earthClouds', texture];
+      }),
     );
 
     Promise.all(requests)
@@ -788,17 +959,19 @@ export function initSolar({ app } = {}) {
 
   viewObserver = new IntersectionObserver(
     (entries) => {
-      const entry = entries[0];
-      sectionVisible =
-        entry.isIntersecting && entry.intersectionRatio >= 0.55;
-      if (sectionVisible) {
+      const ratio = entries[0].intersectionRatio;
+      // Activate only once the section essentially fills the viewport — the
+      // scene never swaps in underneath the outgoing Cosmic Journey stage.
+      if (ratio >= 0.96) {
+        sectionVisible = true;
         ensureReady();
         if (ready) activate();
-      } else if (entry.intersectionRatio < 0.3) {
+      } else if (ratio < 0.85) {
+        sectionVisible = false;
         deactivate();
       }
     },
-    { threshold: [0, 0.3, 0.35, 0.55, 0.75, 1] },
+    { threshold: [0, 0.25, 0.5, 0.75, 0.85, 0.96, 1] },
   );
   viewObserver.observe(section);
 
@@ -820,6 +993,7 @@ export function initSolar({ app } = {}) {
   panel?.querySelector('[data-solar-close]')?.addEventListener('click', onClose);
   panel?.querySelector('[data-solar-prev]')?.addEventListener('click', onPrev);
   panel?.querySelector('[data-solar-next]')?.addEventListener('click', onNext);
+  panel?.addEventListener('keydown', onPanelKeyDown);
 
   section.addEventListener('pointerdown', onPointerDown);
   section.addEventListener('pointermove', onPointerMove);
@@ -868,6 +1042,7 @@ export function initSolar({ app } = {}) {
       panel?.querySelector('[data-solar-close]')?.removeEventListener('click', onClose);
       panel?.querySelector('[data-solar-prev]')?.removeEventListener('click', onPrev);
       panel?.querySelector('[data-solar-next]')?.removeEventListener('click', onNext);
+      panel?.removeEventListener('keydown', onPanelKeyDown);
       for (const texture of textures) texture?.dispose?.();
       starfield?.dispose();
       scene?.traverse((object) => {

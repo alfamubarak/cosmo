@@ -9,7 +9,7 @@
   position: relative;
   z-index: 2;
   min-height: 360svh;
-  background-color: var(--color-bg);
+  /* Transparent: the shared Three.js environment renders behind the stage. */
 }
 
 .cosmic__stage {
@@ -19,46 +19,28 @@
   overflow: hidden;
 }
 
-/* Sky -------------------------------------------------------------------- */
-
-.cosmic__stars {
+/* Scrim so copy stays readable over the animated nebula and particles. */
+.cosmic__stage::before {
+  content: "";
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.65;
+  z-index: 0;
   pointer-events: none;
-}
-
-.cosmic__tints {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.cosmic__tint {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  will-change: opacity;
-}
-
-.cosmic__tint--0 {
   background:
-    radial-gradient(80% 75% at 72% 44%, rgba(255, 170, 90, 0.16), transparent 62%),
-    radial-gradient(90% 90% at 78% 52%, rgba(145, 117, 255, 0.16), transparent 72%);
-}
-
-.cosmic__tint--1 {
-  background:
-    radial-gradient(80% 75% at 72% 44%, rgba(117, 191, 255, 0.2), transparent 64%),
-    radial-gradient(90% 90% at 60% 50%, rgba(54, 92, 210, 0.14), transparent 74%);
-}
-
-.cosmic__tint--2 {
-  background:
-    radial-gradient(80% 75% at 72% 44%, rgba(48, 78, 170, 0.18), transparent 66%),
-    radial-gradient(120% 100% at 50% 50%, rgba(3, 5, 11, 0.4), rgba(3, 5, 11, 0.75) 100%);
+    linear-gradient(
+      90deg,
+      rgba(3, 5, 11, 0.86) 0%,
+      rgba(3, 5, 11, 0.52) 32%,
+      rgba(3, 5, 11, 0.06) 58%,
+      rgba(3, 5, 11, 0) 76%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(3, 5, 11, 0.6) 0%,
+      rgba(3, 5, 11, 0.08) 26%,
+      rgba(3, 5, 11, 0.08) 62%,
+      rgba(3, 5, 11, 0.82) 100%
+    );
 }
 
 /* Header ----------------------------------------------------------------- */

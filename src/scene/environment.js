@@ -34,8 +34,8 @@ export function createDebrisField({ isMobile = false } = {}) {
 
   const geometry = new THREE.IcosahedronGeometry(1, 0);
   const material = new THREE.MeshStandardMaterial({
-    color: 0x9aa8bf,
-    roughness: 0.9,
+    color: 0x6f7c92,
+    roughness: 0.92,
     metalness: 0.05,
     flatShading: true,
     transparent: true,
@@ -61,7 +61,7 @@ export function createDebrisField({ isMobile = false } = {}) {
       x: THREE.MathUtils.randFloatSpread(spreadX * 2),
       y: 0.4 + THREE.MathUtils.randFloatSpread(spreadY * 2),
       z,
-      scale: THREE.MathUtils.randFloat(0.018, 0.07),
+      scale: THREE.MathUtils.randFloat(0.012, 0.05),
       rotation: new THREE.Euler(
         Math.random() * Math.PI * 2,
         Math.random() * Math.PI * 2,
@@ -104,7 +104,7 @@ export function createDebrisField({ isMobile = false } = {}) {
   const dustMaterial = new THREE.PointsMaterial({
     color: 0xbfd0f5,
     map: dustSprite,
-    size: 0.14,
+    size: 0.09,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0,
@@ -121,7 +121,7 @@ export function createDebrisField({ isMobile = false } = {}) {
 
   // The hero scene's Earth is a custom unlit shader, so the debris brings its
   // own fill light rather than relying on scene-wide lights.
-  const fill = new THREE.DirectionalLight(0xcfdcff, 2.1);
+  const fill = new THREE.DirectionalLight(0xcfdcff, 1.5);
   fill.position.set(-6, 5, 10);
   const ambient = new THREE.AmbientLight(0x3d4f78, 0.9);
   group.add(fill, ambient);
@@ -132,9 +132,10 @@ export function createDebrisField({ isMobile = false } = {}) {
     group,
     setOpacity(value) {
       material.opacity = value * 0.95;
-      dustMaterial.opacity = value * 0.75;
+      // A faint dust floor keeps the flight alive even at rest in the hero.
+      dustMaterial.opacity = value * 0.75 + 0.16;
       mesh.visible = value > 0.001;
-      dust.visible = value > 0.001;
+      dust.visible = true;
     },
     update(delta) {
       const dt = Math.min(delta, 0.05);
@@ -151,7 +152,8 @@ export function createDebrisField({ isMobile = false } = {}) {
         index += 1;
       }
       mesh.instanceMatrix.needsUpdate = true;
-      dust.rotation.z += 0.004 * dt;
+      dust.rotation.z += 0.014 * dt;
+      dust.rotation.y += 0.006 * dt;
     },
     dispose() {
       geometry.dispose();
@@ -185,6 +187,139 @@ function createHazeTexture(inner, outer) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
+}
+
+const NEBULA_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const NEBULA_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uIntensity;
+  uniform vec3 uColorDeep;
+  uniform vec3 uColorA;
+  uniform vec3 uColorB;
+  varying vec2 vUv;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbm(vec2 p) {
+    float value = 0.0;
+    float amplitude = 0.5;
+    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < OCTAVES; i++) {
+      value += amplitude * noise(p);
+      p = rot * p * 2.03;
+      amplitude *= 0.5;
+    }
+    return value;
+  }
+
+  void main() {
+    float t = uTime * 0.018;
+    vec2 p = vec2(vUv.x * 3.2, vUv.y * 2.0);
+
+    float n1 = fbm(p + vec2(t, -t * 0.55));
+    float n2 = fbm(p * 1.7 + vec2(-t * 0.8, t * 0.35) + n1 * 1.1);
+    float clouds = smoothstep(0.42, 1.02, n1 * 0.62 + n2 * 0.62);
+
+    vec3 color = mix(uColorDeep, uColorA, smoothstep(0.15, 0.8, n2));
+    color = mix(color, uColorB, smoothstep(0.4, 0.95, n1) * 0.65);
+
+    // Stronger across the upper frame so the nebula reads behind the Earth
+    // rim; the copy side is protected by each section's scrim.
+    float bias = 0.34 + 0.66 * smoothstep(0.08, 0.88, vUv.x * 0.38 + vUv.y * 0.74);
+
+    gl_FragColor = vec4(color * clouds * bias * uIntensity, 1.0);
+
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+/**
+ * Always-on animated nebula: a camera-facing plane far behind the scene whose
+ * fractal clouds drift and evolve with time. This is the layer that makes the
+ * backdrop feel alive even when the visitor is not scrolling.
+ */
+const HERO_PALETTE = {
+  deep: [0.07, 0.05, 0.2],
+  a: [0.42, 0.26, 0.9],
+  b: [0.12, 0.38, 0.82],
+  intensity: 1.4,
+};
+
+export function createNebulaBackdrop({ isMobile = false, palette } = {}) {
+  const initial = { ...HERO_PALETTE, ...(palette ?? {}) };
+  let baseIntensity = (isMobile ? 0.85 : 1) * initial.intensity;
+  let opacity = 1;
+
+  const geometry = new THREE.PlaneGeometry(240, 140);
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: Math.random() * 40 },
+      uIntensity: { value: baseIntensity },
+      uColorDeep: { value: new THREE.Color(...initial.deep) },
+      uColorA: { value: new THREE.Color(...initial.a) },
+      uColorB: { value: new THREE.Color(...initial.b) },
+    },
+    defines: { OCTAVES: isMobile ? 2 : 4 },
+    vertexShader: NEBULA_VERTEX,
+    fragmentShader: NEBULA_FRAGMENT,
+    transparent: true,
+    // Depth-tested so the Earth (which writes depth) occludes the clouds.
+    depthTest: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'nebula-backdrop';
+  mesh.position.set(0, 0, -120);
+  mesh.renderOrder = -10;
+  mesh.frustumCulled = false;
+
+  return {
+    mesh,
+    material,
+    update(elapsed) {
+      material.uniforms.uTime.value = elapsed;
+    },
+    setOpacity(value) {
+      opacity = value;
+      material.uniforms.uIntensity.value = baseIntensity * opacity;
+    },
+    /** Blend to a new palette: { deep:[r,g,b], a:[r,g,b], b:[r,g,b], intensity }. */
+    setPalette(next) {
+      const p = { ...HERO_PALETTE, ...next };
+      material.uniforms.uColorDeep.value.setRGB(...p.deep);
+      material.uniforms.uColorA.value.setRGB(...p.a);
+      material.uniforms.uColorB.value.setRGB(...p.b);
+      baseIntensity = (isMobile ? 0.85 : 1) * p.intensity;
+      material.uniforms.uIntensity.value = baseIntensity * opacity;
+    },
+    dispose() {
+      geometry.dispose();
+      material.dispose();
+    },
+  };
 }
 
 /**

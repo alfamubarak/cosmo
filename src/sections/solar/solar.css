@@ -142,8 +142,8 @@
 
 .solar__controls {
   position: absolute;
-  right: var(--gutter);
-  bottom: 6.4rem;
+  left: var(--gutter);
+  bottom: 2rem;
   display: flex;
   gap: 0.5rem;
 }
@@ -182,7 +182,7 @@
 .solar__status {
   position: absolute;
   left: 50%;
-  bottom: 7rem;
+  bottom: 2.5rem;
   transform: translateX(-50%);
   font-family: var(--font-mono);
   font-size: 0.625rem;
@@ -242,7 +242,7 @@
   position: fixed;
   top: 0;
   right: 0;
-  bottom: 6.4rem;
+  bottom: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -411,21 +411,19 @@
     font-size: clamp(1.9rem, 8vw, 2.6rem);
   }
 
+  /* All eight planets visible at once as a compact 4 × 2 grid. */
   .solar__rail {
-    flex-direction: row;
-    gap: 1rem;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 0.35rem 0.85rem;
     max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .solar__rail::-webkit-scrollbar {
-    display: none;
   }
 
   .solar__rail-btn {
     flex: 0 0 auto;
     font-size: 0.72rem;
+    padding: 0.25rem 0;
   }
 
   /* With the sheet open, the planet owns the upper frame. */
@@ -435,12 +433,13 @@
   }
 
   .solar__controls {
+    left: auto;
     right: var(--gutter);
-    bottom: 10.4rem;
+    bottom: 4.6rem;
   }
 
   .solar__status {
-    bottom: 10.8rem;
+    bottom: 5rem;
   }
 
   .solar__panel {

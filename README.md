@@ -18,6 +18,7 @@ approval.
 - [x] Section 04 — Universe Introduction / Earth Transition (awaiting user review)
 - [x] Section 05 — Cosmic Journey (awaiting user review)
 - [x] Section 06 — Interactive Solar System (awaiting user review)
+- [x] Stage 1 — Earth → Departure continuous flight + basic Journey Map (awaiting user review)
 - [ ] Sections 07–12 — awaiting references
 
 ### Pending assets
@@ -61,13 +62,16 @@ src/
   core/
     three-app.js               renderer, camera, rAF loop, resize, disposal
     motion.js                  GSAP + ScrollTrigger + Lenis registration
+    route.js                   expedition route (Journey Map source of truth)
+  scene/
+    environment.js             nebula shader backdrop, debris/dust, haze
   sections/
     loading/                   Section 01 — loader, progress gate, starfield
-    navigation/                Section 02 — icon dock, scroll state, active link
     hero/                      Section 03 — Earth, shaders, aperture, copy
     universe/                  Section 04 — scroll runway, stars, discovery points
     cosmic/                    Section 05 — three-region scroll journey
     solar/                     Section 06 — system scene, planet rail, data drawer
+    journey-map/               Navigation — floating Map button, route rail, chart overlay
   styles/
     tokens.css                 colour, type, spacing, motion tokens
     base.css                   reset and document shell

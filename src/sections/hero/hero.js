@@ -1,7 +1,11 @@
 import { gsap, prefersReducedMotion } from '../../core/motion.js';
 import { createEarth } from './earth.js';
 import { createParallaxStars } from './starfield.js';
-import { createDebrisField, createNebulaHaze } from '../../scene/environment.js';
+import {
+  createDebrisField,
+  createNebulaBackdrop,
+  createNebulaHaze,
+} from '../../scene/environment.js';
 import './hero.css';
 
 const BASE_FOV = 40;
@@ -24,6 +28,7 @@ export function createHero({ app, textures }) {
 
   const iris = root.querySelector('[data-hero-iris]');
   const hitArea = root.querySelector('[data-hero-globe-hit]');
+  const scrollCue = root.querySelector('[data-scroll-cue]');
   const reveals = Array.from(root.querySelectorAll('[data-hero-reveal]'));
   const camera = app.camera;
   const scene = app.scene;
@@ -35,7 +40,14 @@ export function createHero({ app, textures }) {
   const starfield = createParallaxStars({ isMobile });
   const debris = createDebrisField({ isMobile });
   const haze = createNebulaHaze();
-  scene.add(earth.group, starfield.group, haze.group, debris.group);
+  const nebula = createNebulaBackdrop({ isMobile });
+  scene.add(
+    nebula.mesh,
+    earth.group,
+    starfield.group,
+    haze.group,
+    debris.group,
+  );
 
   camera.fov = BASE_FOV;
   camera.position.set(0, 0, 7);
@@ -131,8 +143,8 @@ export function createHero({ app, textures }) {
     // Drift accelerates late so the Earth stays framed mid-flight and clears
     // the viewport by the time Departure is pinned.
     earth.group.position.set(
-      baseEarthX + 2.4 * p + 0.35 * arc,
-      baseEarthY - 3.0 * p - 5.0 * p * p * p,
+      baseEarthX + 2.8 * p + 0.35 * arc,
+      baseEarthY - 3.0 * p - 6.2 * p * p * p,
       baseEarthZ,
     );
 
@@ -246,7 +258,7 @@ export function createHero({ app, textures }) {
   function onDragStart(event) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (journeyProgress > 0.02 || window.scrollY > 2) return;
-    if (event.target.closest('a, button, .site-nav, .loading')) return;
+    if (event.target.closest('a, button, .loading')) return;
 
     dragging = true;
     activePointer = event.pointerId;
@@ -320,13 +332,25 @@ export function createHero({ app, textures }) {
   }
   window.addEventListener('resize', onResize);
 
+  function updateScrollCue() {
+    if (!scrollCue) return;
+    const hidden = window.scrollY > window.innerHeight * 0.12;
+    scrollCue.classList.toggle('is-hidden', hidden);
+    if (hidden) scrollCue.setAttribute('tabindex', '-1');
+    else scrollCue.removeAttribute('tabindex');
+  }
+
   function onScroll() {
     syncHitArea();
+    updateScrollCue();
   }
   window.addEventListener('scroll', onScroll, { passive: true });
+  updateScrollCue();
 
-  const removeUpdate = app.add(({ delta }) => {
+  const removeUpdate = app.add(({ delta, elapsed }) => {
     if (disposed || reduced) return;
+
+    nebula.update(elapsed);
 
     for (const layer of starfield.layers) {
       layer.points.rotation.y += layer.speed * delta;
@@ -358,8 +382,14 @@ export function createHero({ app, textures }) {
     smoothX += (parallaxX - smoothX) * 0.035;
     smoothY += (parallaxY - smoothY) * 0.035;
 
-    camera.position.x = smoothX * 0.22 + journeyCameraX;
-    camera.position.y = -smoothY * 0.16 + journeyCameraY;
+    // Ambient drift + faint roll so the frame never sits completely still.
+    const driftX = Math.sin(elapsed * 0.11) * 0.14;
+    const driftY = Math.sin(elapsed * 0.083 + 1.3) * 0.09;
+    const roll = Math.sin(elapsed * 0.06 + 0.5) * 0.012;
+
+    camera.position.x = smoothX * 0.22 + journeyCameraX + driftX;
+    camera.position.y = -smoothY * 0.16 + journeyCameraY + driftY;
+    camera.up.set(Math.sin(roll), Math.cos(roll), 0);
     camera.lookAt(0, 0.1, 0);
 
     earth.group.rotation.x = BASE_TILT_X + pitch + smoothY * 0.03;
@@ -386,7 +416,14 @@ export function createHero({ app, textures }) {
       window.removeEventListener('cosmos:loaded', onLoaded);
       window.clearTimeout(resizeTimer);
       timeline?.kill();
-      scene.remove(earth.group, starfield.group, haze.group, debris.group);
+      scene.remove(
+        nebula.mesh,
+        earth.group,
+        starfield.group,
+        haze.group,
+        debris.group,
+      );
+      nebula.dispose();
       haze.dispose();
       debris.dispose();
       starfield.dispose();

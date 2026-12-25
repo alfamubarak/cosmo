@@ -103,7 +103,7 @@ export const PLANETS = [
     diameter: '116,460 km',
     temperature: '134 K',
     distance: '1,434 M km',
-    moons: '146',
+    moons: '274',
     rotation: '10.7 hours',
     orbit: '29.4 years',
     fact: "Saturn's rings are made almost entirely of water ice.",

@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from '../../core/motion.js';
-import { createLoadingStarfield } from '../loading/starfield.js';
+import { createCosmicEnvironment } from './cosmic-environment.js';
 import './cosmic.css';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -40,14 +40,12 @@ const SCATTER = [
  * Progress is derived from the scroll position directly (same pattern as
  * Section 04): the sticky stage pins while three regions pass through.
  */
-export function initCosmic() {
+export function initCosmic({ app } = {}) {
   const section = document.querySelector('[data-cosmic]');
   if (!section) return { destroy() {} };
 
   const stops = Array.from(section.querySelectorAll('[data-cosmic-stop]'));
-  const tints = Array.from(section.querySelectorAll('[data-cosmic-tint]'));
   const images = Array.from(section.querySelectorAll('[data-cosmic-image]'));
-  const starsCanvas = section.querySelector('[data-cosmic-stars]');
   const reduced = prefersReducedMotion();
 
   const mobile = window.matchMedia('(max-width: 900px)').matches;
@@ -61,9 +59,51 @@ export function initCosmic() {
     return { destroy() {} };
   }
 
-  const stars = starsCanvas
-    ? createLoadingStarfield(starsCanvas)
-    : { destroy() {} };
+  // Shared-renderer Three.js environment: swapped in while the Cosmic Journey
+  // section is pinned, restored to the previous scene on exit.
+  const homeScene = app?.scene ?? null;
+  const homeCamera = app?.camera ?? null;
+  const env = app ? createCosmicEnvironment({ isMobile: mobile }) : null;
+  let envActive = false;
+  let lastVisibility = [1, 0, 0];
+  let removeEnvUpdate = null;
+
+  function restoreHome() {
+    if (homeCamera) {
+      homeCamera.aspect =
+        window.innerWidth / Math.max(window.innerHeight, 1);
+      homeCamera.updateProjectionMatrix();
+    }
+    app.setRenderTarget(homeScene, homeCamera);
+  }
+
+  function applyRenderTarget() {
+    if (!env) return;
+    const rect = section.getBoundingClientRect();
+    const shouldBeActive = rect.top <= 2 && rect.bottom > 2;
+
+    if (shouldBeActive && !envActive) {
+      envActive = true;
+      env.resize();
+      app.setRenderTarget(env.scene, env.camera);
+    } else if (!shouldBeActive && envActive) {
+      envActive = false;
+      // If the Solar System (or another section) already claimed the renderer,
+      // leave it alone.
+      if (app.scene === env.scene) restoreHome();
+    }
+  }
+
+  if (env) {
+    removeEnvUpdate = app.add(({ delta }) => {
+      if (!envActive) return;
+      env.update({
+        elapsed: performance.now() / 1000,
+        delta,
+        visibility: lastVisibility,
+      });
+    });
+  }
 
   // Split each headline into animatable words.
   const words = stops.map((stop, stopIndex) => {
@@ -108,6 +148,7 @@ export function initCosmic() {
       1,
     );
     const raw = progress * stops.length;
+    const visibilities = [];
 
     for (let i = 0; i < stops.length; i += 1) {
       const local = raw - i;
@@ -120,6 +161,7 @@ export function initCosmic() {
       const exit = isLast ? 0 : smooth(0.76, 1.0, local);
       const visibility =
         local < 0 ? 0 : (0.45 + 0.55 * entry) * (1 - exit);
+      visibilities[i] = visibility;
 
       const stop = stops[i];
       stop.style.opacity = visibility.toFixed(3);
@@ -172,9 +214,10 @@ export function initCosmic() {
         ).toFixed(4)})`;
       }
 
-      const tint = tints[i];
-      if (tint) tint.style.opacity = visibility.toFixed(3);
     }
+
+    lastVisibility = visibilities;
+    applyRenderTarget();
   }
 
   function requestUpdate() {
@@ -207,7 +250,9 @@ export function initCosmic() {
       window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);
       window.removeEventListener('cosmos:loaded', onLoaded);
-      stars.destroy();
+      removeEnvUpdate?.();
+      if (envActive && env && app?.scene === env.scene) restoreHome();
+      env?.dispose();
     },
   };
 }

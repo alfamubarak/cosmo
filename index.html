@@ -57,6 +57,7 @@
     </div>
 
     <canvas class="cosmos-canvas" data-cosmos-canvas aria-hidden="true"></canvas>
+    <div class="cosmos-grain" aria-hidden="true"></div>
 
     <!-- Section 03 — 3D Earth Hero -->
     <main class="hero" id="home" data-hero data-site aria-labelledby="hero-title">
@@ -72,6 +73,17 @@
           Beyond<br />the known.
         </h1>
       </div>
+
+      <a
+        class="scroll-cue"
+        href="#cosmos-journey"
+        data-scroll-cue
+        data-hero-reveal
+        aria-label="Scroll to explore the universe"
+      >
+        <span class="scroll-cue__label">Scroll to explore</span>
+        <span class="scroll-cue__line" aria-hidden="true"></span>
+      </a>
     </main>
 
     <!-- Section 04 — Universe Introduction / Earth Transition -->
@@ -127,14 +139,7 @@
     <!-- Section 05 — Cosmic Journey -->
     <section class="cosmic" id="galaxies" data-cosmic aria-labelledby="cosmic-heading">
       <div class="cosmic__stage">
-        <canvas class="cosmic__stars" data-cosmic-stars aria-hidden="true"></canvas>
-
-        <div class="cosmic__tints" aria-hidden="true">
-          <div class="cosmic__tint cosmic__tint--0" data-cosmic-tint="0"></div>
-          <div class="cosmic__tint cosmic__tint--1" data-cosmic-tint="1"></div>
-          <div class="cosmic__tint cosmic__tint--2" data-cosmic-tint="2"></div>
-        </div>
-
+        <!-- Environment is rendered by the shared Three.js scene behind the stage. -->
         <header class="cosmic__header">
           <p class="cosmic__eyebrow">Cosmic journey</p>
           <h2 class="visually-hidden" id="cosmic-heading">
@@ -239,6 +244,9 @@
           </header>
 
           <nav class="solar__rail" aria-label="Select a planet">
+          <button class="solar__rail-btn" type="button" data-solar-select="inner">
+            <span class="solar__rail-index">00</span>Inner System
+          </button>
           <button class="solar__rail-btn" type="button" data-solar-select="mercury">
             <span class="solar__rail-index">01</span>Mercury
           </button>
@@ -287,6 +295,8 @@
         <aside
           class="solar__panel"
           data-solar-panel
+          role="dialog"
+          aria-modal="true"
           aria-hidden="true"
           aria-label="Planet details"
         >
@@ -304,30 +314,30 @@
 
           <dl class="solar__facts">
             <div>
-              <dt>Diameter</dt>
+              <dt data-label="diameter">Diameter</dt>
               <dd data-field="diameter"></dd>
             </div>
             <div>
-              <dt>Temperature</dt>
+              <dt data-label="temperature">Temperature</dt>
               <dd data-field="temperature"></dd>
             </div>
             <div>
-              <dt>Distance from Sun</dt>
+              <dt data-label="distance">Distance from Sun</dt>
               <dd data-field="distance"></dd>
             </div>
             <div>
-              <dt>Moons</dt>
+              <dt data-label="moons">Moons</dt>
               <dd data-field="moons"></dd>
             </div>
           </dl>
 
           <div class="solar__motion">
             <div>
-              <span>Rotation</span>
+              <span data-label="rotation">Rotation</span>
               <span data-field="rotation"></span>
             </div>
             <div>
-              <span>Orbit</span>
+              <span data-label="orbit">Orbit</span>
               <span data-field="orbit"></span>
             </div>
           </div>
@@ -344,122 +354,31 @@
           </div>
 
           <p class="solar__disclaimer">
-            Visual scale — sizes and orbits are not to scale.
+            Visual scale — sizes and orbits are not to scale. Moon counts as
+            of 2025.
           </p>
         </aside>
       </div>
     </section>
 
-    <!-- Section 02 — Navigation / Command Interface -->
-    <nav class="site-nav" data-site-nav aria-label="Primary">
-      <div class="site-nav__dock">
-        <a class="site-nav__link" href="#home" data-nav-link="home">
-          <span class="site-nav__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-              <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            </svg>
-          </span>
-          <span class="site-nav__label">Home</span>
-        </a>
-
-        <a class="site-nav__link" href="#solar-system" data-nav-link="solar-system">
-          <span class="site-nav__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 2a7 7 0 1 0 10 10" />
-            </svg>
-          </span>
-          <span class="site-nav__label">Solar System</span>
-        </a>
-
-        <a class="site-nav__link" href="#planets" data-nav-link="planets">
-          <span class="site-nav__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M20.341 6.484A10 10 0 0 1 10.266 21.85" />
-              <path d="M3.659 17.516A10 10 0 0 1 13.74 2.152" />
-              <circle cx="12" cy="12" r="3" />
-              <circle cx="19" cy="5" r="2" />
-              <circle cx="5" cy="19" r="2" />
-            </svg>
-          </span>
-          <span class="site-nav__label">Planets</span>
-        </a>
-
-        <a class="site-nav__link" href="#deep-space" data-nav-link="deep-space">
-          <span class="site-nav__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M12 22a14.48 14.48 0 0 1-4.008-10C7.993 9.136 9 5.258 11 2.05A10 10 0 0 0 12 22" />
-              <path d="m15.172 3.172 5.656 5.656" />
-              <path d="M15.86 14a14.5 14.5 0 0 1-3.859 8 10 10 0 0 0 9.949-9" />
-              <path d="M2 12h10.5" />
-              <circle cx="18" cy="6" r="4" />
-            </svg>
-          </span>
-          <span class="site-nav__label">Deep Space</span>
-        </a>
-
-        <a class="site-nav__link" href="#missions" data-nav-link="missions">
-          <span class="site-nav__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
-              <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
-              <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
-              <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
-            </svg>
-          </span>
-          <span class="site-nav__label">Missions</span>
-        </a>
-
-        <a class="site-nav__link" href="#about" data-nav-link="about">
-          <span class="site-nav__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 16v-4" />
-              <path d="M12 8h.01" />
-            </svg>
-          </span>
-          <span class="site-nav__label">About</span>
-        </a>
-
-        <a
-          class="site-nav__link site-nav__link--cta"
-          href="#cosmos-journey"
-          data-nav-link="cosmos-journey"
-        >
-          <span class="site-nav__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44" />
-              <path d="m13.56 11.747 4.332-.924" />
-              <path d="m16 21-3.105-6.21" />
-              <path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z" />
-              <path d="m6.158 8.633 1.114 4.456" />
-              <path d="m8 21 3.105-6.21" />
-              <circle cx="12" cy="13" r="2" />
-            </svg>
-          </span>
-          <span class="site-nav__label">Explore Now</span>
-        </a>
-
-        <button
-          class="site-nav__link site-nav__button site-nav__link--map"
-          type="button"
-          data-journey-map-open
-          aria-haspopup="dialog"
-          aria-expanded="false"
-          aria-controls="journey-map"
-        >
-          <span class="site-nav__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" />
-              <path d="M15 5.764v15" />
-              <path d="M9 3.236v15" />
-            </svg>
-          </span>
-          <span class="site-nav__label">Map</span>
-        </button>
-      </div>
-    </nav>
+    <!-- Journey Map — floating control, desktop left route indicator, chart overlay -->
+    <button
+      class="map-fab"
+      type="button"
+      data-journey-map-open
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-controls="journey-map"
+    >
+      <span class="map-fab__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" />
+          <path d="M15 5.764v15" />
+          <path d="M9 3.236v15" />
+        </svg>
+      </span>
+      <span class="map-fab__label">Map</span>
+    </button>
 
     <!-- Journey Map — desktop left route indicator + chart overlay -->
     <aside class="journey-rail" data-journey-rail aria-label="Journey route">
@@ -500,7 +419,12 @@
           <div class="journey-map__nodes" data-journey-map-nodes></div>
         </div>
 
-        <p class="journey-map__hint">Select a destination · Esc to close</p>
+        <div class="journey-map__foot">
+          <p class="journey-map__hint">Select a destination · Esc to close</p>
+          <a class="journey-map__cta" href="#cosmos-journey" data-journey-map-cta>
+            Explore Now <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
     </div>
   </body>
