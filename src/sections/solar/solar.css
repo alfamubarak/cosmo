@@ -1,0 +1,474 @@
+/* ==========================================================================
+   Section 06 — Interactive Solar System
+   Full-viewport 3D scene with a planet rail, controls and a data drawer.
+   ========================================================================== */
+
+.solar {
+  position: relative;
+  z-index: 2;
+  height: 100svh;
+}
+
+/* Left grade keeps the title and rail readable when the Sun drifts into
+   frame during a focused planet view. */
+.solar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(3, 5, 11, 0.88) 0%,
+    rgba(3, 5, 11, 0.5) 24%,
+    rgba(3, 5, 11, 0) 52%
+  );
+}
+
+.solar__ui {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.solar__ui > * {
+  pointer-events: auto;
+}
+
+.solar.is-hovering-planet {
+  cursor: pointer;
+}
+
+/* Header ----------------------------------------------------------------- */
+
+.solar__left {
+  position: absolute;
+  top: clamp(5rem, 12vh, 8rem);
+  left: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.6rem, 4vh, 2.75rem);
+  max-width: 32rem;
+  pointer-events: none;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.solar__left > * {
+  pointer-events: auto;
+}
+
+.solar__header {
+  pointer-events: none;
+}
+
+.solar__eyebrow {
+  font-family: var(--font-text);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-blue);
+}
+
+.solar__title {
+  margin-top: var(--space-sm);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.5vw, 3.4rem);
+  font-weight: 300;
+  line-height: var(--leading-display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.solar__scale {
+  margin-top: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Planet rail ------------------------------------------------------------ */
+
+.solar__rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.solar__rail-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.35rem 0;
+  font-family: var(--font-text);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color var(--duration-base) var(--ease-out);
+}
+
+.solar__rail-index {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+  transition: color var(--duration-base) var(--ease-out);
+}
+
+.solar__rail-btn:hover {
+  color: var(--color-text);
+}
+
+.solar__rail-btn[aria-current] {
+  color: var(--color-text);
+}
+
+.solar__rail-btn[aria-current] .solar__rail-index {
+  color: var(--color-blue);
+  opacity: 1;
+}
+
+/* Controls --------------------------------------------------------------- */
+
+.solar__controls {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 6.4rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.solar__control {
+  padding: 0.65rem 1.1rem;
+  font-family: var(--font-text);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  background-color: rgba(3, 5, 11, 0.5);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out);
+}
+
+.solar__control:hover {
+  border-color: rgba(117, 191, 255, 0.5);
+  background-color: rgba(3, 5, 11, 0.72);
+}
+
+.solar__control[aria-pressed="true"] {
+  border-color: rgba(117, 191, 255, 0.5);
+  color: var(--color-blue);
+}
+
+/* Status ----------------------------------------------------------------- */
+
+.solar__status {
+  position: absolute;
+  left: 50%;
+  bottom: 7rem;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  pointer-events: none;
+  animation: solar-pulse 2.2s ease-in-out infinite;
+}
+
+.solar__status[hidden] {
+  display: none;
+}
+
+@keyframes solar-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* Hover name tag --------------------------------------------------------- */
+
+.solar__hover-label {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  padding: 0.35rem 0.65rem;
+  font-family: var(--font-text);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+  background-color: rgba(3, 5, 11, 0.78);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 140ms var(--ease-out);
+}
+
+.solar__hover-label.is-visible {
+  opacity: 1;
+}
+
+/* Data panel ------------------------------------------------------------- */
+
+.solar__panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 6.4rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, 92vw);
+  padding: clamp(1.5rem, 3vh, 2.25rem);
+  overflow-y: auto;
+  background-color: rgba(8, 13, 24, 0.9);
+  border-left: 1px solid var(--color-border);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  transform: translateX(102%);
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.solar__panel.is-open {
+  transform: translateX(0);
+}
+
+.solar__close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+
+.solar__close:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.solar__type {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-blue);
+}
+
+.solar__name {
+  margin-top: 0.4rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3vw, 2.8rem);
+  font-weight: 300;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.solar__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+  margin: var(--space-lg) 0 0;
+}
+
+.solar__facts div {
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+}
+
+.solar__facts dt {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.solar__facts dd {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-text);
+  font-size: 0.95rem;
+  color: var(--color-text);
+}
+
+.solar__motion {
+  margin-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.solar__motion div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.solar__motion div span:last-child {
+  color: var(--color-text);
+}
+
+.solar__fact {
+  margin-top: var(--space-md);
+  font-family: var(--font-text);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.solar__pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: var(--space-lg);
+}
+
+.solar__page-btn {
+  padding: 0.6rem 0;
+  font-family: var(--font-text);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color var(--duration-base) var(--ease-out);
+}
+
+.solar__page-btn:hover {
+  color: var(--color-text);
+}
+
+.solar__disclaimer {
+  margin-top: var(--space-md);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  opacity: 0.75;
+}
+
+/* Small screens ---------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .solar__left {
+    top: clamp(4.5rem, 10vh, 6rem);
+    right: var(--gutter);
+    gap: 1.25rem;
+    max-width: none;
+  }
+
+  .solar__title {
+    font-size: clamp(1.9rem, 8vw, 2.6rem);
+  }
+
+  .solar__rail {
+    flex-direction: row;
+    gap: 1rem;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .solar__rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .solar__rail-btn {
+    flex: 0 0 auto;
+    font-size: 0.72rem;
+  }
+
+  /* With the sheet open, the planet owns the upper frame. */
+  .solar.is-focused .solar__left {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .solar__controls {
+    right: var(--gutter);
+    bottom: 10.4rem;
+  }
+
+  .solar__status {
+    bottom: 10.8rem;
+  }
+
+  .solar__panel {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    width: 100%;
+    max-height: 62svh;
+    padding: 1.5rem var(--gutter) 2rem;
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+    border-radius: 1.1rem 1.1rem 0 0;
+    transform: translateY(103%);
+  }
+
+  .solar__panel.is-open {
+    transform: translateY(0);
+  }
+
+  .solar__facts {
+    gap: 0.6rem;
+    margin-top: var(--space-md);
+  }
+
+  .solar__pager {
+    padding-top: var(--space-md);
+  }
+}

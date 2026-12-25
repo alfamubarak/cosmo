@@ -1,0 +1,63 @@
+/* ==========================================================================
+   COSMOS — design tokens
+   Single source of truth for colour, type and rhythm.
+   Values come from the approved COSMOS visual direction.
+   ========================================================================== */
+
+:root {
+  /* Colour ---------------------------------------------------------------- */
+  --color-bg: #03050b;
+  --color-bg-raised: #080d18;
+  --color-blue: #75bfff;
+  --color-violet: #9175ff;
+  --color-text: #f4f6fa;
+  --color-text-muted: #9ca8ba;
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-border-strong: rgba(255, 255, 255, 0.24);
+
+  /* Type ------------------------------------------------------------------
+     Space Grotesk — display · Inter — body/UI · Space Mono — technical.
+     System fallbacks are metric-different but keep text readable before load. */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-text: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+
+  --text-xs: 0.6875rem; /* 11px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 1rem;
+  --text-lg: clamp(1.125rem, 0.9rem + 1vw, 1.5rem);
+  --text-xl: clamp(1.5rem, 1rem + 2.4vw, 2.75rem);
+  --text-display: clamp(3rem, 1.4rem + 9vw, 9rem);
+
+  --tracking-wide: 0.22em;
+  --tracking-normal: 0.01em;
+
+  /* Line heights — display stays tight, body stays comfortable. */
+  --leading-display: 0.94;
+  --leading-heading: 1.15;
+  --leading-body: 1.65;
+
+  /* Space ----------------------------------------------------------------- */
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 1rem;
+  --space-md: 1.5rem;
+  --space-lg: 2.5rem;
+  --space-xl: 4rem;
+  --space-2xl: clamp(4rem, 3rem + 5vw, 8rem);
+
+  /* Layout ---------------------------------------------------------------- */
+  --content-max: 76rem;
+  --gutter: clamp(1.25rem, 0.5rem + 3vw, 3.5rem);
+
+  /* Motion ----------------------------------------------------------------
+     Durations are references for GSAP timelines, not CSS animations. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 180ms;
+  --duration-base: 420ms;
+  --duration-slow: 900ms;
+}

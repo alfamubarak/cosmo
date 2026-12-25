@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#03050B" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="COSMOS — BEYOND THE KNOWN. A cinematic journey through the universe."
+    />
+    <title>COSMOS — BEYOND THE KNOWN</title>
+
+    <!-- Typography: Space Grotesk (display), Inter (body), Space Mono (technical) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@300;400;500&family=Space+Mono:wght@400&display=swap"
+    />
+
+    <!-- Styles are imported from src/main.js so Vite bundles them once. -->
+    <script type="module" src="/src/main.js"></script>
+  </head>
+
+  <body>
+    <!-- Section 01 — Cinematic Loading / Awakening -->
+    <div
+      class="loading"
+      data-loading
+      role="progressbar"
+      aria-label="Loading COSMOS"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+    >
+      <div class="loading__backdrop" data-loading-backdrop aria-hidden="true"></div>
+      <canvas class="loading__stars" data-loading-stars aria-hidden="true"></canvas>
+
+      <div class="loading__content">
+        <h1 class="loading__title">
+          <span class="visually-hidden">COSMOS — loading</span>
+          <span class="loading__mark" data-loading-mark aria-hidden="true">
+            <span class="loading__word loading__word--ghost">COSMOS</span>
+            <span class="loading__word loading__word--fill">COSMOS</span>
+            <span class="loading__edge" aria-hidden="true"></span>
+          </span>
+        </h1>
+
+        <p class="loading__meta" data-loading-meta aria-hidden="true">
+          <span>Loading</span>
+          <span class="loading__value">
+            <span data-loading-counter>0</span><span>%</span>
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <canvas class="cosmos-canvas" data-cosmos-canvas aria-hidden="true"></canvas>
+
+    <!-- Section 03 — 3D Earth Hero -->
+    <main class="hero" id="home" data-hero data-site aria-labelledby="hero-title">
+      <div class="hero__iris" data-hero-iris aria-hidden="true"></div>
+      <div class="hero__globe-hit" data-hero-globe-hit aria-hidden="true"></div>
+
+      <div class="hero__inner">
+        <p class="hero__eyebrow" data-hero-reveal>
+          An immersive journey through space
+        </p>
+
+        <h1 class="hero__title" id="hero-title" data-hero-reveal>
+          Beyond<br />the known.
+        </h1>
+      </div>
+    </main>
+
+    <!-- Section 04 — Universe Introduction / Earth Transition -->
+    <section
+      class="universe"
+      id="cosmos-journey"
+      data-universe
+      aria-labelledby="universe-title"
+    >
+      <div class="universe__stage">
+        <!-- The Departure environment is rendered by the shared Three.js
+             scene behind this stage; the backdrop is only a text scrim. -->
+        <div class="universe__backdrop" data-universe-backdrop aria-hidden="true"></div>
+
+        <div class="universe__intro">
+          <p class="universe__eyebrow">Leaving Earth</p>
+          <h2 class="universe__title" id="universe-title">
+            The universe<br />ahead.
+          </h2>
+          <p class="universe__lede">
+            One world is behind you. Ahead are the places we have mapped and
+            the ones we have not our solar system, distant galaxies and the
+            deep space between them.
+          </p>
+        </div>
+
+        <ul class="universe__points" aria-label="Where to explore">
+          <li class="universe__point" data-universe-point>
+            <a class="universe__link" href="#solar-system">
+              <span class="universe__index">01</span>
+              <span class="universe__label">Our solar system</span>
+              <span class="universe__arrow" aria-hidden="true">↗</span>
+            </a>
+          </li>
+          <li class="universe__point" data-universe-point>
+            <a class="universe__link" href="#galaxies">
+              <span class="universe__index">02</span>
+              <span class="universe__label">Distant galaxies</span>
+              <span class="universe__arrow" aria-hidden="true">↗</span>
+            </a>
+          </li>
+          <li class="universe__point" data-universe-point>
+            <a class="universe__link" href="#deep-space">
+              <span class="universe__index">03</span>
+              <span class="universe__label">The mysteries of deep space</span>
+              <span class="universe__arrow" aria-hidden="true">↗</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 05 — Cosmic Journey -->
+    <section class="cosmic" id="galaxies" data-cosmic aria-labelledby="cosmic-heading">
+      <div class="cosmic__stage">
+        <canvas class="cosmic__stars" data-cosmic-stars aria-hidden="true"></canvas>
+
+        <div class="cosmic__tints" aria-hidden="true">
+          <div class="cosmic__tint cosmic__tint--0" data-cosmic-tint="0"></div>
+          <div class="cosmic__tint cosmic__tint--1" data-cosmic-tint="1"></div>
+          <div class="cosmic__tint cosmic__tint--2" data-cosmic-tint="2"></div>
+        </div>
+
+        <header class="cosmic__header">
+          <p class="cosmic__eyebrow">Cosmic journey</p>
+          <h2 class="visually-hidden" id="cosmic-heading">
+            Travel through nebulae, galaxies and deep space
+          </h2>
+        </header>
+
+        <article class="cosmic__stop" data-cosmic-stop="0">
+          <div class="cosmic__body">
+            <p class="cosmic__index">
+              <span class="cosmic__num">01</span><span>Nebulae</span>
+            </p>
+            <h3 class="cosmic__headline" data-cosmic-headline>
+              Where stars are born.
+            </h3>
+            <p class="cosmic__copy">
+              Clouds of gas and dust where stars form and evolve.
+            </p>
+            <p class="cosmic__meta">JWST · NIRCam — Pillars of Creation (M16)</p>
+          </div>
+          <figure class="cosmic__frame">
+            <img
+              class="cosmic__image"
+              data-cosmic-image="0"
+              alt="Pillars of Creation in the Eagle Nebula, imaged by the James Webb Space Telescope"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        </article>
+
+        <article class="cosmic__stop" data-cosmic-stop="1">
+          <div class="cosmic__body">
+            <p class="cosmic__index">
+              <span class="cosmic__num">02</span><span>Galaxies</span>
+            </p>
+            <h3 class="cosmic__headline" data-cosmic-headline>
+              Islands of light.
+            </h3>
+            <p class="cosmic__copy">
+              Massive collections of stars, gas, dust and dark matter.
+            </p>
+            <p class="cosmic__meta">
+              Hubble · M51 — Whirlpool Galaxy · ~31 million ly
+            </p>
+          </div>
+          <figure class="cosmic__frame">
+            <img
+              class="cosmic__image"
+              data-cosmic-image="1"
+              alt="The Whirlpool Galaxy M51, imaged by the Hubble Space Telescope"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        </article>
+
+        <article class="cosmic__stop" data-cosmic-stop="2">
+          <div class="cosmic__body">
+            <p class="cosmic__index">
+              <span class="cosmic__num">03</span><span>Deep Space</span>
+            </p>
+            <h3 class="cosmic__headline" data-cosmic-headline>
+              The furthest we have looked.
+            </h3>
+            <p class="cosmic__copy">
+              Distant objects and galaxies observed across enormous cosmic
+              distances.
+            </p>
+            <p class="cosmic__meta">
+              JWST · SMACS 0723 — First Deep Field
+            </p>
+          </div>
+          <figure class="cosmic__frame">
+            <img
+              class="cosmic__image"
+              data-cosmic-image="2"
+              alt="Webb's First Deep Field showing thousands of distant galaxies"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 06 — Interactive Solar System -->
+    <section
+      class="solar"
+      id="solar-system"
+      data-solar
+      aria-labelledby="solar-title"
+    >
+      <div class="solar__ui">
+        <div class="solar__left">
+          <header class="solar__header">
+            <p class="solar__eyebrow">The solar system</p>
+            <h2 class="solar__title" id="solar-title">
+              One star.<br />Eight worlds.
+            </h2>
+            <p class="solar__scale">Visual scale — not to scale</p>
+          </header>
+
+          <nav class="solar__rail" aria-label="Select a planet">
+          <button class="solar__rail-btn" type="button" data-solar-select="mercury">
+            <span class="solar__rail-index">01</span>Mercury
+          </button>
+          <button class="solar__rail-btn" type="button" data-solar-select="venus">
+            <span class="solar__rail-index">02</span>Venus
+          </button>
+          <button class="solar__rail-btn" type="button" data-solar-select="earth">
+            <span class="solar__rail-index">03</span>Earth
+          </button>
+          <button class="solar__rail-btn" type="button" data-solar-select="mars">
+            <span class="solar__rail-index">04</span>Mars
+          </button>
+          <button class="solar__rail-btn" type="button" data-solar-select="jupiter">
+            <span class="solar__rail-index">05</span>Jupiter
+          </button>
+          <button class="solar__rail-btn" type="button" data-solar-select="saturn">
+            <span class="solar__rail-index">06</span>Saturn
+          </button>
+          <button class="solar__rail-btn" type="button" data-solar-select="uranus">
+            <span class="solar__rail-index">07</span>Uranus
+          </button>
+          <button class="solar__rail-btn" type="button" data-solar-select="neptune">
+            <span class="solar__rail-index">08</span>Neptune
+          </button>
+          </nav>
+        </div>
+
+        <div class="solar__controls">
+          <button
+            class="solar__control"
+            type="button"
+            data-solar-pause
+            aria-pressed="false"
+          >
+            Pause
+          </button>
+          <button class="solar__control" type="button" data-solar-overview>
+            Overview
+          </button>
+        </div>
+
+        <p class="solar__status" data-solar-status>Initialising system</p>
+
+        <p class="solar__hover-label" data-solar-hover-label aria-hidden="true"></p>
+
+        <aside
+          class="solar__panel"
+          data-solar-panel
+          aria-hidden="true"
+          aria-label="Planet details"
+        >
+          <button
+            class="solar__close"
+            type="button"
+            data-solar-close
+            aria-label="Close planet details"
+          >
+            ✕
+          </button>
+
+          <p class="solar__type" data-field="type"></p>
+          <h3 class="solar__name" data-field="name"></h3>
+
+          <dl class="solar__facts">
+            <div>
+              <dt>Diameter</dt>
+              <dd data-field="diameter"></dd>
+            </div>
+            <div>
+              <dt>Temperature</dt>
+              <dd data-field="temperature"></dd>
+            </div>
+            <div>
+              <dt>Distance from Sun</dt>
+              <dd data-field="distance"></dd>
+            </div>
+            <div>
+              <dt>Moons</dt>
+              <dd data-field="moons"></dd>
+            </div>
+          </dl>
+
+          <div class="solar__motion">
+            <div>
+              <span>Rotation</span>
+              <span data-field="rotation"></span>
+            </div>
+            <div>
+              <span>Orbit</span>
+              <span data-field="orbit"></span>
+            </div>
+          </div>
+
+          <p class="solar__fact" data-field="fact"></p>
+
+          <div class="solar__pager">
+            <button class="solar__page-btn" type="button" data-solar-prev>
+              ← Previous
+            </button>
+            <button class="solar__page-btn" type="button" data-solar-next>
+              Next →
+            </button>
+          </div>
+
+          <p class="solar__disclaimer">
+            Visual scale — sizes and orbits are not to scale.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 02 — Navigation / Command Interface -->
+    <nav class="site-nav" data-site-nav aria-label="Primary">
+      <div class="site-nav__dock">
+        <a class="site-nav__link" href="#home" data-nav-link="home">
+          <span class="site-nav__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+              <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
+          </span>
+          <span class="site-nav__label">Home</span>
+        </a>
+
+        <a class="site-nav__link" href="#solar-system" data-nav-link="solar-system">
+          <span class="site-nav__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a7 7 0 1 0 10 10" />
+            </svg>
+          </span>
+          <span class="site-nav__label">Solar System</span>
+        </a>
+
+        <a class="site-nav__link" href="#planets" data-nav-link="planets">
+          <span class="site-nav__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M20.341 6.484A10 10 0 0 1 10.266 21.85" />
+              <path d="M3.659 17.516A10 10 0 0 1 13.74 2.152" />
+              <circle cx="12" cy="12" r="3" />
+              <circle cx="19" cy="5" r="2" />
+              <circle cx="5" cy="19" r="2" />
+            </svg>
+          </span>
+          <span class="site-nav__label">Planets</span>
+        </a>
+
+        <a class="site-nav__link" href="#deep-space" data-nav-link="deep-space">
+          <span class="site-nav__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 22a14.48 14.48 0 0 1-4.008-10C7.993 9.136 9 5.258 11 2.05A10 10 0 0 0 12 22" />
+              <path d="m15.172 3.172 5.656 5.656" />
+              <path d="M15.86 14a14.5 14.5 0 0 1-3.859 8 10 10 0 0 0 9.949-9" />
+              <path d="M2 12h10.5" />
+              <circle cx="18" cy="6" r="4" />
+            </svg>
+          </span>
+          <span class="site-nav__label">Deep Space</span>
+        </a>
+
+        <a class="site-nav__link" href="#missions" data-nav-link="missions">
+          <span class="site-nav__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+              <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+              <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
+              <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+            </svg>
+          </span>
+          <span class="site-nav__label">Missions</span>
+        </a>
+
+        <a class="site-nav__link" href="#about" data-nav-link="about">
+          <span class="site-nav__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+          </span>
+          <span class="site-nav__label">About</span>
+        </a>
+
+        <a
+          class="site-nav__link site-nav__link--cta"
+          href="#cosmos-journey"
+          data-nav-link="cosmos-journey"
+        >
+          <span class="site-nav__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44" />
+              <path d="m13.56 11.747 4.332-.924" />
+              <path d="m16 21-3.105-6.21" />
+              <path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z" />
+              <path d="m6.158 8.633 1.114 4.456" />
+              <path d="m8 21 3.105-6.21" />
+              <circle cx="12" cy="13" r="2" />
+            </svg>
+          </span>
+          <span class="site-nav__label">Explore Now</span>
+        </a>
+
+        <button
+          class="site-nav__link site-nav__button site-nav__link--map"
+          type="button"
+          data-journey-map-open
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="journey-map"
+        >
+          <span class="site-nav__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" />
+              <path d="M15 5.764v15" />
+              <path d="M9 3.236v15" />
+            </svg>
+          </span>
+          <span class="site-nav__label">Map</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Journey Map — desktop left route indicator + chart overlay -->
+    <aside class="journey-rail" data-journey-rail aria-label="Journey route">
+      <div class="journey-rail__nodes" data-journey-rail-nodes></div>
+    </aside>
+
+    <div class="journey-map" id="journey-map" data-journey-map hidden>
+      <div
+        class="journey-map__backdrop"
+        data-journey-map-backdrop
+        aria-hidden="true"
+      >
+        <canvas class="journey-map__stars" data-journey-map-stars></canvas>
+      </div>
+
+      <div
+        class="journey-map__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="journey-map-title"
+      >
+        <header class="journey-map__head">
+          <div>
+            <p class="journey-map__eyebrow">Expedition chart</p>
+            <h2 class="journey-map__title" id="journey-map-title">Journey map</h2>
+          </div>
+          <button
+            class="journey-map__close"
+            type="button"
+            data-journey-map-close
+            aria-label="Close journey map"
+          >
+            ✕
+          </button>
+        </header>
+
+        <div class="journey-map__chart" data-journey-map-chart>
+          <div class="journey-map__nodes" data-journey-map-nodes></div>
+        </div>
+
+        <p class="journey-map__hint">Select a destination · Esc to close</p>
+      </div>
+    </div>
+  </body>
+</html>

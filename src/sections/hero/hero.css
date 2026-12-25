@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Section 03 — 3D Earth Hero
+   ========================================================================== */
+
+@property --iris-size {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0vmax;
+}
+
+.hero {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  min-height: 100svh;
+  padding: clamp(7.5rem, 17vh, 11rem) var(--gutter) var(--space-xl);
+  overflow: hidden;
+  cursor: grab;
+  /* Vertical swipes must scroll now that Section 04 adds page height. */
+  touch-action: pan-y;
+}
+
+.hero.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Transparent drag surface tracked to the globe. `touch-action: none` here is
+   what gives touch both axes; the rest of the hero keeps page scrolling. */
+.hero__globe-hit {
+  position: fixed;
+  z-index: 1;
+  display: none;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.hero.is-dragging .hero__globe-hit {
+  cursor: grabbing;
+}
+
+/* Left-side grade keeps the copy readable over the lit limb. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    115% 95% at 6% 32%,
+    rgba(3, 5, 11, 0.94) 0%,
+    rgba(3, 5, 11, 0.66) 40%,
+    rgba(3, 5, 11, 0) 72%
+  );
+}
+
+.hero__inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(100%, 46rem);
+}
+
+/* Aperture -------------------------------------------------------------- */
+
+.hero__iris {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: var(--color-bg);
+  --iris-x: 68%;
+  --iris-y: 62%;
+  --iris-size: 0vmax;
+  -webkit-mask-image: radial-gradient(
+    circle var(--iris-size) at var(--iris-x) var(--iris-y),
+    transparent 0%,
+    transparent 86%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--iris-size) at var(--iris-x) var(--iris-y),
+    transparent 0%,
+    transparent 86%,
+    #000 100%
+  );
+}
+
+/* Copy ------------------------------------------------------------------ */
+
+.hero__eyebrow {
+  font-family: var(--font-text);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.hero__title {
+  margin-top: var(--space-md);
+  font-family: var(--font-display);
+  font-size: clamp(3.2rem, 8.2vw, 8.2rem);
+  font-weight: 300;
+  line-height: var(--leading-display);
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+/* Small screens --------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .hero {
+    padding-top: clamp(6rem, 14vh, 8rem);
+  }
+
+  .hero::before {
+    background: linear-gradient(
+      180deg,
+      rgba(3, 5, 11, 0.94) 0%,
+      rgba(3, 5, 11, 0.72) 38%,
+      rgba(3, 5, 11, 0.15) 68%,
+      rgba(3, 5, 11, 0.55) 100%
+    );
+  }
+
+  .hero__iris {
+    --iris-x: 50%;
+    --iris-y: 76%;
+  }
+
+  .hero__title {
+    font-size: clamp(2.9rem, 13.5vw, 5.4rem);
+  }
+}

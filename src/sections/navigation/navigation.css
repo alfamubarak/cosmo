@@ -1,0 +1,150 @@
+/* ==========================================================================
+   Section 02 — Navigation / Command Interface
+   Floating bottom dock. Restrained, touch-first, one accent.
+   ========================================================================== */
+
+.site-nav {
+  position: fixed;
+  right: 0;
+  bottom: clamp(0.9rem, 2.6vh, 1.6rem);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--gutter);
+  pointer-events: none;
+}
+
+.site-nav__dock {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  max-width: 100%;
+  padding: 0.4rem;
+  overflow-x: auto;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background-color: rgba(3, 5, 11, 0.3);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(120%);
+  scrollbar-width: none;
+  transition:
+    background-color var(--duration-slow) var(--ease-out),
+    border-color var(--duration-slow) var(--ease-out),
+    box-shadow var(--duration-slow) var(--ease-out);
+}
+
+.site-nav__dock::-webkit-scrollbar {
+  display: none;
+}
+
+.site-nav.is-scrolled .site-nav__dock {
+  background-color: rgba(8, 13, 24, 0.76);
+  border-color: var(--color-border);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+.site-nav__link {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 56px;
+  padding: 0.5rem 0.7rem;
+  color: rgba(244, 246, 250, 0.74);
+  text-decoration: none;
+  border-radius: 999px;
+  transition:
+    color var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out);
+}
+
+.site-nav__link:hover {
+  color: var(--color-text);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.site-nav__icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.site-nav__icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.site-nav__label {
+  font-family: var(--font-text);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+
+.site-nav__link[aria-current] {
+  color: var(--color-text);
+  background-color: rgba(117, 191, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(117, 191, 255, 0.28);
+}
+
+.site-nav__link[aria-current] .site-nav__icon {
+  color: var(--color-blue);
+}
+
+.site-nav__link--cta {
+  color: var(--color-blue);
+}
+
+.site-nav__link--cta:hover {
+  color: var(--color-text);
+  background-color: rgba(117, 191, 255, 0.18);
+}
+
+/* Phones: icon-only dock, still one comfortable row. */
+
+@media (max-width: 720px) {
+  .site-nav {
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .site-nav__dock {
+    gap: 0;
+    padding: 0.3rem;
+  }
+
+  .site-nav__link {
+    gap: 0;
+    min-width: 0;
+    padding: 0.55rem 0.5rem;
+  }
+
+  /* Icon-only visually, but the name stays available to assistive tech. */
+  .site-nav__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .site-nav__icon svg {
+    width: 18px;
+    height: 18px;
+  }
+}

@@ -1,0 +1,219 @@
+/* ==========================================================================
+   Section 01 — Cinematic Loading / Awakening
+   ========================================================================== */
+
+@property --progress {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+html.is-loading,
+html.is-loading body {
+  overflow: hidden;
+}
+
+/* `hidden` must win over the flex display or the invisible overlay keeps
+   intercepting pointer events after the reveal. */
+.loading[hidden] {
+  display: none;
+}
+
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gutter);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  overflow: hidden;
+}
+
+/* Background ------------------------------------------------------------- */
+
+.loading__backdrop {
+  position: absolute;
+  inset: -2%;
+  background-color: var(--color-bg);
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 26vmax rgba(3, 5, 11, 0.72);
+  will-change: transform, opacity;
+  transition: opacity 0.9s var(--ease-out);
+}
+
+.loading__stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
+  transition: opacity 0.9s var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.loading.has-image .loading__stars {
+  opacity: 0.3;
+}
+
+/* Content ---------------------------------------------------------------- */
+
+.loading__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(88vw, 62rem);
+}
+
+.loading__title {
+  margin: 0;
+  font-weight: inherit;
+  line-height: 0;
+}
+
+.loading__mark {
+  --progress: 0%;
+  --edge-opacity: 0;
+  position: relative;
+  display: inline-block;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.loading__word {
+  display: block;
+  margin-right: -0.26em; /* optical centring against trailing tracking */
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 10vw, 8rem);
+  font-weight: 1000;
+  /* Tight line box so the fill level maps to the glyphs, not the leading. */
+  line-height: 0.8;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.loading__word--ghost {
+  color: rgba(244, 246, 250, 0.14);
+}
+
+.loading__word--fill {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  background-image: linear-gradient(
+    108deg,
+    var(--color-violet) 0%,
+    var(--color-blue) 58%,
+    var(--color-text) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-mask-image: linear-gradient(
+    to top,
+    #000 0%,
+    #000 var(--progress),
+    transparent var(--progress)
+  );
+  mask-image: linear-gradient(
+    to top,
+    #000 0%,
+    #000 var(--progress),
+    transparent var(--progress)
+  );
+  will-change: mask-image;
+}
+
+/* Rising light edge ------------------------------------------------------ */
+
+.loading__edge {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: calc(100% - var(--progress));
+  height: 1px;
+  opacity: var(--edge-opacity);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(117, 191, 255, 0.9) 28%,
+    rgba(145, 117, 255, 0.9) 72%,
+    transparent 100%
+  );
+  box-shadow: 0 0 14px rgba(117, 191, 255, 0.35);
+  pointer-events: none;
+}
+
+.loading__edge::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q 30 0 60 5 T 120 5 T 180 5 T 240 5' fill='none' stroke='%2375BFFF' stroke-opacity='.4' stroke-width='1'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 240px 10px;
+  animation: loading-wave 5s linear infinite;
+}
+
+@keyframes loading-wave {
+  to {
+    background-position-x: 240px;
+  }
+}
+
+/* Counter ---------------------------------------------------------------- */
+
+.loading__meta {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75em;
+  width: 100%;
+  margin-top: var(--space-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.loading__value {
+  display: inline-flex;
+}
+
+.loading__value span:first-child {
+  display: inline-block;
+  min-width: 3ch;
+  text-align: right;
+  color: var(--color-text);
+}
+
+/* Reduced motion --------------------------------------------------------- */
+
+.loading.is-reduced .loading__edge {
+  display: none;
+}
+
+.loading.is-reduced .loading__word--fill {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+@media (max-width: 720px) {
+  .loading__word {
+    font-size: clamp(2rem, 12.5vw, 4rem);
+    letter-spacing: 0.2em;
+    margin-right: -0.2em;
+  }
+
+  .loading__meta {
+    margin-top: var(--space-sm);
+  }
+}
